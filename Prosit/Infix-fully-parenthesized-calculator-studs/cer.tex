@@ -1,0 +1,459 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{parskip}
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+\usepackage{enumitem}
+\usepackage{graphicx} % Images classiques (PNG, JPG, PDF)
+\usepackage{svg}      % Support des fichiers SVG
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  citecolor=blue!50!black
+}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhead[L]{CER 6 POO}
+\fancyhead[R]{Abdou Frigaa}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\title{\textbf{CER 6 POO}}
+\author{abdou Frigaa}
+\date{December 2025}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\tableofcontents
+\clearpage
+
+\section{Étude des conteneurs de la STL (vector, stack, map)}
+
+Dans la perspective d’implémenter une calculatrice capable de traiter des expressions arithmétiques pleinement parenthésées, il est indispensable de comprendre le rôle des conteneurs de la bibliothèque standard C++. Les structures les plus utiles ici sont 
+\texttt{std::vector}, \texttt{std::stack} et \texttt{std::map}. 
+Elles permettent de gérer respectivement les lexèmes, les opérandes et les opérateurs ainsi que leurs priorités.
+
+\subsection{Le conteneur \texttt{std::vector} : liste dynamique de lexèmes}
+
+\subsubsection*{Principe}
+Le conteneur \texttt{std::vector<T>} représente un tableau dynamique :
+\begin{itemize}
+    \item ajout d'éléments en fin avec \texttt{push\_back()},
+    \item accès indexé (\texttt{v[0]}, \texttt{v[1]}, \ldots),
+    \item taille flexible via \texttt{size()}.
+\end{itemize}
+
+Exemple simple :
+\begin{verbatim}
+std::vector<std::string> tokens;
+tokens.push_back("(");
+tokens.push_back("2");
+tokens.push_back("+");
+tokens.push_back("3");
+tokens.push_back(")");
+\end{verbatim}
+
+\subsubsection*{Utilité dans la calculatrice}
+Avant l'analyse syntaxique, l'expression textuelle est découpée en \emph{lexèmes}.  
+Par exemple, l'expression \texttt{(((2+3)-10)*2)} devient :
+
+\begin{verbatim}
+["(", "(", "(", "2", "+", "3", ")", "-", "10", ")", "*", "2", ")"]
+\end{verbatim}
+
+Le \texttt{vector} sert donc :
+\begin{itemize}
+    \item d'espace de stockage ordonné des lexèmes,
+    \item de base pour parcourir l'expression proprement,
+    \item de structure permettant l'analyse ultérieure.
+\end{itemize}
+
+\subsection{Le conteneur \texttt{std::stack} : pile pour opérateurs et opérandes}
+
+\subsubsection*{Principe}
+Une pile est une structure LIFO (Last In, First Out).  
+Elle offre les opérations :
+\begin{itemize}
+    \item \texttt{push()} : empiler,
+    \item \texttt{top()} : consulter le sommet,
+    \item \texttt{pop()} : dépiler.
+\end{itemize}
+
+Exemple :
+\begin{verbatim}
+std::stack<int> pile;
+pile.push(5);      // [5]
+pile.push(10);     // [5, 10]
+int x = pile.top(); // x = 10
+pile.pop();         // [5]
+\end{verbatim}
+
+\subsubsection*{Utilisation dans la calculatrice}
+
+\paragraph{Pile des opérandes}
+\begin{itemize}
+    \item Chaque nombre rencontré est converti en entier et empilé.
+    \item Lorsqu’une sous-expression comme \texttt{(2+3)} est fermée,
+          on dépile : opérande droite, opérateur, opérande gauche.
+    \item Le résultat est réinséré dans la pile.
+\end{itemize}
+
+\paragraph{Pile des opérateurs}
+\begin{itemize}
+    \item Les opérateurs (\texttt{+ - * /}) sont empilés avec leur priorité.
+    \item Une parenthèse ouvrante est poussée sur la pile.
+    \item Lorsqu’une parenthèse fermante apparaît, on dépile et on calcule
+          jusqu'à retrouver la parenthèse ouvrante.
+\end{itemize}
+
+\subsection{Le conteneur \texttt{std::map} : gestion des priorités des opérateurs}
+
+\subsubsection*{Principe}
+\texttt{std::map<Key, Value>} implémente un dictionnaire ordonné.  
+On peut l'utiliser pour créer une table de priorité :
+\begin{verbatim}
+std::map<char, int> precedence;
+precedence['+'] = 1;
+precedence['-'] = 1;
+precedence['*'] = 2;
+precedence['/'] = 2;
+\end{verbatim}
+
+\subsubsection*{Utilité dans la calculatrice}
+Lorsqu'un opérateur est lu :
+\begin{itemize}
+    \item si sa priorité est inférieure ou égale à celle du sommet de pile,  
+          un calcul est effectué immédiatement ;
+    \item sinon, on empile directement l'opérateur.
+\end{itemize}
+
+\section{Étude du fonctionnement du compilateur : analyse lexicale et syntaxique}
+
+\subsection{Pipeline d'analyse}
+\begin{enumerate}
+    \item Lecture de la chaîne.
+    \item Analyse lexicale.
+    \item Analyse syntaxique.
+\end{enumerate}
+
+\subsection{Analyse lexicale}
+Le lexer découpe l'expression en tokens exploitables.
+
+\subsection{Analyse syntaxique}
+Le parser vérifie la validité et organise l'évaluation grâce aux piles.
+
+\newpage
+\subsection{Diagramme de séquence UML}
+
+\begin{figure}[h!]
+    \centering
+    % Le fichier du diagramme (PNG) doit être placé dans le même dossier que ce .tex
+    \includegraphics[width=\textwidth]{image}
+    \caption{Diagramme de séquence : interaction entre utilisateur, calculatrice, lexer et parser.}
+    \label{fig:diag2}
+\end{figure}
+
+\section{Comprendre le diagramme de classes et le code fournis}
+
+Ce point vise à expliquer la logique objet utilisée dans la calculatrice et à comprendre comment les différentes classes coopèrent.
+Le diagramme fourni dans l'énoncé illustre la répartition des responsabilités entre plusieurs composants :
+la \texttt{Calculator}, le \texttt{Lexer}, le \texttt{Parser}, les \texttt{Token}, ainsi que les classes du modèle d'expressions (\texttt{Expression}, \texttt{NumberExpr}, \texttt{BinaryExpr}, \texttt{Operator} et ses dérivées).
+L'objectif est de montrer comment l'expression saisie par l'utilisateur est progressivement transformée
+et évaluée à l'aide de principes de programmation orientée objet.
+
+\subsection{Vue globale du fonctionnement}
+
+Lorsqu'un utilisateur saisit une expression telle que \texttt{"(((2+3)-10)*2)"}, 
+le traitement suit les étapes suivantes :
+
+\begin{enumerate}
+    \item La classe \textbf{\texttt{Calculator}} reçoit la chaîne de caractères.
+    \item Elle utilise le \textbf{\texttt{Lexer}} pour transformer la chaîne en une liste de tokens.
+    \item Elle transmet cette liste au \textbf{\texttt{Parser}} qui vérifie la syntaxe et construit une représentation interne.
+    \item Le parser construit des objets dérivés de \textbf{\texttt{Expression}} (par exemple \texttt{NumberExpr}, \texttt{BinaryExpr}).
+    \item Le résultat final est obtenu par appel polymorphe à la méthode \texttt{eval()} de l'expression construite.
+\end{enumerate}
+
+Chaque classe a ainsi une responsabilité claire, ce qui permet une architecture modulaire et très extensible.
+
+\subsection{Les classes d'infrastructure}
+
+\subsubsection{La classe \texttt{Calculator}}
+
+La classe \texttt{Calculator} joue le rôle de \emph{façade}.
+Elle encapsule un \texttt{Lexer} et un \texttt{Parser} et expose une unique méthode :
+
+\begin{verbatim}
+int evaluate(const std::string& input);
+\end{verbatim}
+
+L'extérieur n'a pas à connaître les détails internes du lexing ou du parsing.
+La calculatrice reste ainsi simple à utiliser, conformément au principe d'encapsulation.
+
+\subsubsection{Les classes \texttt{Token} et \texttt{TokenType}}
+
+Un \texttt{Token} représente une unité lexicale (nombre, opérateur, parenthèse, etc.).
+Il possède :
+\begin{itemize}
+    \item un \textbf{type} (défini par l'énumération \texttt{TokenType}),
+    \item une éventuelle \textbf{valeur} entière lorsqu'il s'agit d'un nombre.
+\end{itemize}
+
+Exemples :
+\begin{itemize}
+    \item \texttt{"2"} devient \texttt{Token(Number, 2)},
+    \item \texttt{"+"} devient \texttt{Token(Plus)},
+    \item \texttt{"("} devient \texttt{Token(LParen)}.
+\end{itemize}
+
+\subsubsection{La classe \texttt{Lexer}}
+
+Le \texttt{Lexer} transforme la chaîne en un \texttt{vector<Token>}.
+Il lit la chaîne caractère par caractère, regroupe les suites de chiffres en nombres,
+identifie les opérateurs et parenthèses et ignore les espaces.
+Si un caractère invalide apparaît, le lexer peut générer une erreur lexicale.
+
+Par exemple, l'expression \texttt{"(((2+3)-10)*2)"} est transformée en la séquence de tokens :
+\begin{verbatim}
+( ( ( 2 + 3 ) - 10 ) * 2 )
+\end{verbatim}
+
+\subsubsection{La classe \texttt{Parser}}
+
+Le \texttt{Parser} reçoit le \texttt{vector<Token>} et assure deux fonctions :
+\begin{enumerate}
+    \item vérifier que la suite de tokens correspond à une expression valide,
+    \item construire les objets du modèle (\texttt{Expression}) et évaluer l'expression.
+\end{enumerate}
+
+Le parser peut utiliser des piles pour gérer les opérateurs et opérandes,
+ou construire un arbre syntaxique d'objets dérivés de \texttt{Expression}.
+C'est ici que la grammaire implicite (parenthèses, opérateurs binaires, ordre des opérations)
+est appliquée.
+
+\subsection{Les classes du modèle d'expressions}
+
+\subsubsection{La classe abstraite \texttt{Expression}}
+
+\texttt{Expression} est la classe de base qui représente toute expression arithmétique.
+Elle définit une méthode virtuelle pure :
+
+\begin{verbatim}
+virtual int eval() const = 0;
+\end{verbatim}
+
+Toutes les expressions dérivées doivent implémenter cette fonction.
+Ce mécanisme permet un appel \emph{polymorphe} au moment du calcul.
+
+\subsubsection{\texttt{NumberExpr} : expression numérique}
+
+Cette classe représente une valeur entière simple.
+\begin{itemize}
+    \item Elle contient un entier \texttt{value}.
+    \item La méthode \texttt{eval()} renvoie simplement cette valeur.
+\end{itemize}
+
+\subsubsection{\texttt{Operator} et ses dérivées}
+
+La classe \texttt{Operator} encapsule la notion d'opération binaire.
+Elle définit :
+\begin{verbatim}
+virtual int apply(int a, int b) const = 0;
+\end{verbatim}
+
+Les sous-classes concrètes (\texttt{PlusOperator}, \texttt{MinusOperator},
+\texttt{TimesOperator}, \texttt{DivideOperator}) fournissent chacune leur propre implémentation
+du calcul.
+
+Ce découplage permet une grande extensibilité : ajouter un nouvel opérateur
+revient à définir une nouvelle sous-classe.
+
+\subsubsection{\texttt{BinaryExpr} : expression binaire}
+
+Cette classe représente une expression de la forme :
+\begin{center}
+    \texttt{(expression opérateur expression)}.
+\end{center}
+
+Elle contient :
+\begin{itemize}
+    \item une expression gauche (\texttt{left}),
+    \item une expression droite (\texttt{right}),
+    \item un opérateur polymorphe (\texttt{op}).
+\end{itemize}
+
+La méthode \texttt{eval()} :
+\begin{enumerate}
+    \item évalue récursivement l'expression gauche ;
+    \item évalue récursivement l'expression droite ;
+    \item applique l'opérateur via \texttt{op->apply(a, b)}.
+\end{enumerate}
+
+C'est le coeur de l'utilisation du \textbf{polymorphisme}.
+
+\subsection{Résumé du fonctionnement}
+
+Lorsqu'une expression comme \texttt{"(((2+3)-10)*2)"} est traitée :
+
+\begin{enumerate}
+    \item le \texttt{Lexer} la découpe en tokens ;
+    \item le \texttt{Parser} valide la syntaxe et crée des objets du modèle ;
+    \item l'arbre d'expressions est évalué grâce aux appels polymorphes ;
+    \item le résultat final est renvoyé par \texttt{Calculator}.
+\end{enumerate}
+
+Cette architecture illustre les principes fondamentaux de la programmation orientée objet :
+\begin{itemize}
+    \item \textbf{encapsulation} (chaque classe a un rôle précis),
+    \item \textbf{héritage} (hiérarchie \texttt{Expression} / \texttt{Operator}),
+    \item \textbf{polymorphisme} (appel dynamique à \texttt{eval()} et \texttt{apply()}).
+\end{itemize}
+
+\section{Analyse des expressions arithmétiques et production d'une liste de lexèmes}
+
+L'analyse lexicale constitue la première étape du traitement d'une expression arithmétique saisie par l'utilisateur.
+L'objectif est de transformer une chaîne brute, composée de caractères successifs, en une séquence structurée de
+\textbf{lexèmes} (ou \textbf{tokens}).  
+Ces tokens seront ensuite consommés par le parseur afin de vérifier la validité syntaxique et d'évaluer l'expression.
+
+\subsection{Objectif de l'analyse lexicale}
+
+Étant donné une expression telle que :
+\begin{center}
+\texttt{"(((2+3)-10)*2)"}
+\end{center}
+
+le rôle de l'analyse lexicale est de produire une liste d'unités significatives, par exemple :
+\begin{verbatim}
+(  (  (  2  +  3  )  -  10  )  *  2  )
+\end{verbatim}
+
+Chaque lexème est représenté par un objet \texttt{Token}, dont les deux éléments essentiels sont :
+
+\begin{itemize}
+    \item un \textbf{type} : nombre, opérateur, parenthèse ouvrante, parenthèse fermante, etc. ;
+    \item une éventuelle \textbf{valeur} dans le cas d’un nombre.
+\end{itemize}
+
+Cette transformation garantit que le parseur ne manipulera plus une simple chaîne de caractères,
+mais une structure cohérente et typée.
+
+\subsection{Règles de découpage en lexèmes}
+
+L'analyse lexicale repose sur une lecture séquentielle de la chaîne et l'application de règles systématiques :
+
+\begin{enumerate}
+    \item \textbf{Nombres} :  
+    Lorsqu'un chiffre est rencontré, le lexer lit \emph{tous} les chiffres successifs
+    afin de construire un nombre complet.
+    
+    Exemple :  
+    \texttt{"10"} devient un unique \texttt{Token(Number, 10)}.
+
+    \item \textbf{Opérateurs} :  
+    Les caractères \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/} sont reconnus comme des tokens individuels
+    de type opérateur.
+
+    \item \textbf{Parenthèses} :  
+    Les symboles \texttt{(} et \texttt{)} sont transformés en \texttt{Token(LParen)} et \texttt{Token(RParen)}.
+
+    \item \textbf{Espaces} :  
+    Ils sont simplement ignorés.
+
+    \item \textbf{Caractères invalides} :  
+    Toute autre occurrence (lettre, symbole non reconnu, etc.) déclenche une erreur lexicale.
+\end{enumerate}
+
+Ces règles permettent de traiter n'importe quelle expression arithmétique formée de nombres entiers, d'opérateurs
+binaires et de parenthèses.
+
+\subsection{Structure interne d'un token}
+
+Le token peut être défini sous forme de classe :
+
+\begin{verbatim}
+enum class TokenType {
+    Number,
+    Plus,
+    Minus,
+    Times,
+    Divide,
+    LParen,
+    RParen
+};
+
+class Token {
+public:
+    TokenType type;
+    int value;
+
+    Token(TokenType t, int v = 0)
+        : type(t), value(v) {}
+};
+\end{verbatim}
+
+Cette représentation permet une utilisation simple et claire par le parseur.
+Par exemple :
+\begin{itemize}
+    \item \texttt{"2"} devient \texttt{Token(Number, 2)},
+    \item \texttt{"+"} devient \texttt{Token(Plus)},
+    \item \texttt{")"} devient \texttt{Token(RParen)}.
+\end{itemize}
+
+\subsection{Exemple complet d'analyse lexicale}
+
+Pour l'expression :
+\begin{center}
+\texttt{"(((2+3)-10)*2)"}
+\end{center}
+
+le lexer produira la liste suivante :
+\begin{verbatim}
+(
+(
+(
+2
++
+3
+)
+-
+10
+)
+*
+2
+)
+\end{verbatim}
+
+Chaque élément de cette liste est un \texttt{Token} typé et interprétable
+directement par le parseur.
+
+\subsection{Intérêt de la production d'une liste de lexèmes}
+
+La création d'une liste structurée de tokens offre plusieurs avantages :
+
+\begin{itemize}
+    \item elle isole les étapes du traitement (séparation lexing/parsing),
+    \item elle facilite la détection d'erreurs (un caractère illégal est repéré immédiatement),
+    \item elle permet au parseur de travailler sur une donnée propre et bien définie,
+    \item elle constitue une base solide pour une évolution future du langage
+          (ajout d'opérateurs, gestion des signes unaires, priorité explicite, etc.).
+\end{itemize}
+
+Ainsi, l'analyse lexicale est une étape essentielle dans la mise en place d'une calculatrice modulaire,
+robuste et extensible.
+
+\end{document}
